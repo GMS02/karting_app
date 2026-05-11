@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campeonato Karting 2026</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>🏁 Campeonato de Karting</h1>
+        <p>Ranking Oficial F1 Style</p>
+    </header>
+
+    <main>
+        <!-- Sección del podio y resultados de la última carrera -->
+        <section id="seccion-ultima-carrera" style="display: none; margin-bottom: 30px; width: 100%; max-width: 800px;">
+            <h2 style="color: #f1c40f; text-align: center; background: #1e1e1e; margin: 0; padding: 10px; border-radius: 8px 8px 0 0;">
+                🏆 Última Carrera: <span id="nombre-ultima-pista"></span>
+            </h2>
+            <table style="box-shadow: none; border-radius: 0 0 8px 8px;">
+                <thead>
+                    <tr><th>Pos</th><th>Piloto</th><th>Tiempo</th></tr>
+                </thead>
+                <tbody id="cuerpo-ultima-carrera"></tbody>
+            </table>
+        </section>
+
+        <!-- Tabla General del Campeonato con Nuevas Columnas -->
+        <h2 style="color: #e50000; text-align: center; margin-bottom: 10px;">📊 Clasificación General</h2>
+        <table id="tabla-ranking">
+            <thead>
+                <tr>
+                    <th>Pos</th>
+                    <th>Foto</th>
+                    <th>ID</th>
+                    <th style="text-align: left;">Piloto</th>
+                    <th>Pts Totales</th>
+                    <th>Últ. Fecha</th>
+                    <th>Vuelta Rápida</th>
+                    <th>Circuito Récord</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo-tabla">
+                <!-- JS inyecta los datos acá -->
+            </tbody>
+        </table>
+    </main>
+
+    <script src="datos.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

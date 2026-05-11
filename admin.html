@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Súper Usuario - Gestión Total</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-container { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+        .panel { background: #1e1e1e; padding: 20px; border-radius: 8px; width: 100%; max-width: 450px; }
+        input, button { width: 95%; padding: 10px; margin: 8px 0; background: #333; color: white; border: 1px solid #555; box-sizing: border-box;}
+        .btn-add { background-color: #4CAF50; font-weight: bold; cursor: pointer; border: none; }
+        .btn-add:hover { background-color: #45a049; }
+        .btn-export { background-color: #e50000; font-weight: bold; cursor: pointer; border: 2px solid #ff4d4d; width: 100%; max-width: 920px; margin-top: 20px; padding: 15px;}
+        .lista-items { color: #aaa; font-size: 0.9em; max-height: 200px; overflow-y: auto; background: #2a2a2a; padding: 10px; border-radius: 4px; list-style: none; margin: 0;}
+        .lista-items li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding: 5px 0; }
+        .btn-mini { background: #e50000; padding: 2px 8px; font-size: 12px; cursor: pointer; width: auto; margin: 0; border: none; border-radius: 3px;}
+        .btn-edit { background: #f39c12; }
+        .resultado-fila { display: flex; gap: 5px; }
+        hr { border-color: #333; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <header><h1>🔧 Panel de Control Total</h1></header>
+
+    <div class="admin-container">
+        
+        <!-- SECCIÓN 1: GESTIÓN DE PILOTOS -->
+        <div class="panel">
+            <h2 style="color: #f1c40f; margin-top: 0;">1. Corredores</h2>
+            <p style="font-size: 0.8em; color: #888;">(Si ponés un TLA que ya existe, se modificará su nombre/foto).</p>
+            
+            <input type="text" id="nuevo-id" placeholder="TLA (Ej: GAL)" maxlength="3" style="text-transform: uppercase;">
+            <input type="text" id="nuevo-nombre" placeholder="Nombre Completo (Ej: Galo Sánchez)">
+            <input type="text" id="nueva-foto" placeholder="Ruta foto (Ej: img/galo.jpg)">
+            <button type="button" id="btn-crear-piloto" class="btn-add">Guardar / Actualizar Piloto</button>
+            
+            <h4>Pilotos en Padrón:</h4>
+            <ul id="lista-pilotos" class="lista-items"></ul>
+        </div>
+
+        <!-- SECCIÓN 2: CARGAS Y GESTIÓN DE CARRERAS -->
+        <div class="panel">
+            <h2 style="color: #f1c40f; margin-top: 0;">2. Carreras</h2>
+            
+            <input type="text" id="input-pista" placeholder="Pista (Ej: Kartódromo Morón)">
+            <input type="date" id="input-fecha">
+            
+            <div class="resultado-fila">
+                <input type="text" id="input-res-id" placeholder="TLA (GAL)" maxlength="3" style="text-transform: uppercase;">
+                <input type="text" id="input-res-pos" placeholder="Pos (1-10 o DNF)">
+                <input type="text" id="input-res-tiempo" placeholder="Tiempo (48.50)">
+            </div>
+            <button type="button" id="btn-agregar-resultado" class="btn-add" style="background-color: #2980b9;">+ Añadir Resultado a esta carrera</button>
+            <ul id="lista-carrera-nueva" class="lista-items" style="background: #111; margin-bottom: 10px;"></ul>
+
+            <hr>
+            <h4 style="margin:0 0 10px 0;">Historial de Carreras Cargadas:</h4>
+            <ul id="lista-historial-carreras" class="lista-items"></ul>
+        </div>
+    </div>
+
+    <!-- BOTÓN DE EXPORTACIÓN FINAL -->
+    <div style="display: flex; justify-content: center;">
+        <button id="btn-exportar" class="btn-export">💾 GUARDAR CAMBIOS Y EXPORTAR DATOS.JS</button>
+    </div>
+    <a id="link-descarga" style="display: none;"></a>
+
+    <script src="datos.js"></script>
+    <script>
+        // --- 1. RENDERIZADO VISUAL ---
+        const actualizarListas = () => {
+            // Render Pilotos
+            const ulPilotos = document.getElementById('lista-pilotos');
+            ulPilotos.innerHTML = "";
+            pilotos_db.forEach((p, index) => {
+                ulPilotos.innerHTML += `
+                    <li>
+                        <span><strong>${p.id}</strong> - ${p.nombre}</span>
+                        <div>
+                            <button class="btn-mini btn-edit" onclick="editarPiloto('${p.id}', '${p.nombre}', '${p.foto}')">✏️</button>
+                            <button class="btn-mini" onclick="eliminarPiloto(${index})">❌</button>
+                        </div>
+                    </li>`;
+            });
+
+            // Render Carreras Históricas
+            const ulCarreras = document.getElementById('lista-historial-carreras');
+            ulCarreras.innerHTML = "";
+            carreras_db.forEach((c, index) => {
+                ulCarreras.innerHTML += `
+                    <li>
+                        <span>🏁 ${c.pista} (${c.resultados.length} pilotos)</span>
+                        <button class="btn-mini" onclick="eliminarCarrera(${index})" title="Eliminar carrera completa">❌</button>
+                    </li>`;
+            });
+        };
+
+        setTimeout(actualizarListas, 100);
+
+        // --- 2. FUNCIONES DE ELIMINAR Y EDITAR (Pilotos y Carreras) ---
+        window.eliminarPiloto = (index) => {
+            if(confirm("¿Seguro que querés borrar este piloto del padrón?")) {
+                pilotos_db.splice(index, 1);
+                actualizarListas();
+            }
+        };
+
+        window.editarPiloto = (id, nombre, foto) => {
+            document.getElementById('nuevo-id').value = id;
+            document.getElementById('nuevo-nombre').value = nombre;
+            document.getElementById('nueva-foto').value = foto !== 'undefined' ? foto : '';
+        };
+
+        window.eliminarCarrera = (index) => {
+            if(confirm("¿Borrar esta carrera? Tendrás que cargarla de nuevo si te equivocaste.")) {
+                carreras_db.splice(index, 1);
+                actualizarListas();
+            }
+        };
+
+        // --- 3. LÓGICA AGREGAR/MODIFICAR PILOTO ---
+        document.getElementById('btn-crear-piloto').addEventListener('click', () => {
+            const id = document.getElementById('nuevo-id').value.toUpperCase();
+            const nombre = document.getElementById('nuevo-nombre').value;
+            let foto = document.getElementById('nueva-foto').value || "https://via.placeholder.com/40";
+
+            if(id && nombre) {
+                let pilotoExistente = pilotos_db.find(p => p.id === id);
+                if(pilotoExistente) {
+                    // Si existe, lo Modificamos
+                    pilotoExistente.nombre = nombre;
+                    pilotoExistente.foto = foto;
+                } else {
+                    // Si no existe, lo creamos
+                    pilotos_db.push({ id, nombre, foto });
+                }
+                actualizarListas();
+                document.getElementById('nuevo-id').value = "";
+                document.getElementById('nuevo-nombre').value = "";
+                document.getElementById('nueva-foto').value = "";
+            }
+        });
+
+        // --- 4. LÓGICA CARRERA EN CURSO ---
+        let nuevaCarrera = { pista: "", fecha: "", resultados: [] };
+
+        document.getElementById('btn-agregar-resultado').addEventListener('click', () => {
+            const id = document.getElementById('input-res-id').value.toUpperCase();
+            const pos = document.getElementById('input-res-pos').value.toUpperCase();
+            const tiempo = document.getElementById('input-res-tiempo').value;
+
+            if(id && pos && tiempo) {
+                if(!pilotos_db.find(p => p.id === id)) {
+                    alert(`El piloto ${id} no existe. Crealo primero.`);
+                    return;
+                }
+                const posFinal = isNaN(pos) ? pos : parseInt(pos);
+                nuevaCarrera.resultados.push({ id, pos: posFinal, tiempo });
+                
+                document.getElementById('lista-carrera-nueva').innerHTML += `<li>${id} - Pos: ${pos} - T: ${tiempo}</li>`;
+                
+                document.getElementById('input-res-id').value = "";
+                document.getElementById('input-res-pos').value = "";
+                document.getElementById('input-res-tiempo').value = "";
+                document.getElementById('input-res-id').focus();
+            }
+        });
+
+        // --- 5. EXPORTAR ---
+        document.getElementById('btn-exportar').addEventListener('click', () => {
+            const pista = document.getElementById('input-pista').value;
+            const fecha = document.getElementById('input-fecha').value;
+
+            // Guardar carrera nueva si hay algo cargado
+            if(nuevaCarrera.resultados.length > 0) {
+                if(!pista || !fecha) {
+                    alert("Falta Pista o Fecha para la carrera nueva.");
+                    return;
+                }
+                nuevaCarrera.pista = pista;
+                nuevaCarrera.fecha = fecha;
+                carreras_db.push(nuevaCarrera);
+            }
+
+            // Exportar
+            let contenidoJS = `const pilotos_db = ${JSON.stringify(pilotos_db, null, 4)};\n\n`;
+            contenidoJS += `const carreras_db = ${JSON.stringify(carreras_db, null, 4)};`;
+
+            const blob = new Blob([contenidoJS], { type: 'text/javascript' });
+            const url = URL.createObjectURL(blob);
+            const link = document.getElementById('link-descarga');
+            link.href = url;
+            link.download = 'datos.js';
+            link.click();
+            URL.revokeObjectURL(url);
+            
+            setTimeout(() => window.location.reload(), 1000);
+        });
+    </script>
+</body>
+</html>
